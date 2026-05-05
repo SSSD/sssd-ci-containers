@@ -395,9 +395,19 @@
     dnf:
       state: present
       name:
-      - python3-virtualenv
       - bzip2
-    when: selenium_support
+      - gtk3
+  - name: Install Fedora only packages required for running selenium
+    dnf:
+      state: present
+      name:
+      - python3-virtualenv
+      - dbus-glib
+    when: >
+      ansible_facts["distribution"] == "Fedora" or
+      (ansible_facts["distribution"] == "CentOS" and
+      ansible_facts['distribution_major_version'] | int >= 9)
+
   when: "'base_client' in group_names or 'client' in group_names"
 
 - name: Install packages for testing GDM

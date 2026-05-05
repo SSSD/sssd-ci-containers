@@ -4,6 +4,7 @@
     pip:
       name: selenium==4.19.0
       virtualenv: "{{ test_venv }}"
+      virtualenv_command: "{{ ansible_python_interpreter }} -m venv"
       virtualenv_site_packages: yes
 
   - name: Download geckodriver
@@ -49,5 +50,14 @@
       owner: root
       group: root
       mode: 0755
+
+  - name: Configure SSH to allow Keyboard Interactive Authentication
+    ansible.builtin.copy:
+      dest: /etc/ssh/sshd_config.d/05-idp-testing.conf
+      owner: root
+      group: root
+      mode: 0644
+      content: |
+        KbdInteractiveAuthentication yes
 
   when: selenium_support
