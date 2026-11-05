@@ -10,6 +10,7 @@
 - name: Set distribution specific facts
   set_fact:
     passkey_support: false
+    selenium_support: false
     debuginfo: false
     buildroot: true
     trust_ipa_samba: false

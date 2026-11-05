@@ -4,3 +4,4 @@
 - name: Set distribution specific facts
   set_fact:
     passkey_support: Yes
+    selenium_support: Yes

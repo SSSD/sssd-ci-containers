@@ -5,3 +5,4 @@
   set_fact:
     buildroot: Yes
     passkey_support: Yes
+    selenium_support: Yes
