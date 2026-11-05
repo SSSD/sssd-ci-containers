@@ -17,10 +17,12 @@
 - name: Set distribution specific facts for RHEL 7 and 8
   set_fact:
     passkey_support: false
+    selenium_support: false
   when: ansible_facts['distribution_major_version'] | int <= 8
 
 - name: Set distribution specific facts for RHEL 9 and 10
   set_fact:
     passkey_support: true
+    selenium_support: true
     buildroot: true
   when: ansible_facts['distribution_major_version'] | int >= 9
