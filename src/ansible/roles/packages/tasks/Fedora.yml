@@ -136,6 +136,7 @@
     dnf:
       state: present
       name: '{{ ipa.client }}'
+      disable_gpg_check: true
 
   - name: Install SSSD and its dependencies
     dnf:
@@ -149,6 +150,7 @@
       - sssd
       - 'sssd-*'
       disablerepo: 'beaker-tasks'
+      disable_gpg_check: true
     register: pkg_install
 
   - name: Check installed packages
