@@ -250,9 +250,10 @@ $ ./src/tools/gen-ssh-keys.sh
 
 ## Building images
 
-The images are build and published automatically in GitHub actions in the [build
-workflow](./.github/workflows/build.yml) on each push and automatically every
-Sunday.
+The images are built and published automatically in GitHub actions in the [build
+workflow](./.github/workflows/build.yml) on each push to `master` and daily at
+01:00 UTC. Vagrant images are rebuilt weekly on Sunday via the [vagrant
+workflow](./.github/workflows/vagrant.yml).
 
 If you need to build them manually, you need to first install some packages
 
