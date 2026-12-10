@@ -203,6 +203,7 @@
       - chrony
       - krb5-workstation
       - ldb-tools
+      - logrotate
       - net-tools
       - nss-pam-ldapd
       - python3-libsss_nss_idmap
