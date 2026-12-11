@@ -26,3 +26,15 @@ services:
   keycloak:
     image: localhost/sssd/ci-base-keycloak:${TAG}
     container_name: sssd-wip-keycloak
+
+networks:
+  sssd:
+    name: sssd-ci
+    external: false
+    driver: bridge
+    ipam:
+     config:
+       - subnet: 172.16.100.0/24
+         gateway: 172.16.100.1
+     options:
+        driver: host-local
