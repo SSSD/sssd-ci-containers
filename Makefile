@@ -8,11 +8,22 @@ build:
 push:
 	/bin/bash -c "src/push.sh"
 
-up:
+network:
+	@if [ "$(DOCKER)" = "podman" ]; then \
+		if ! podman network inspect sssd-ci >/dev/null 2>&1; then \
+			podman network create sssd-ci \
+				--driver bridge \
+				--subnet 172.16.100.0/24 \
+				--gateway 172.16.100.1 \
+				--disable-dns; \
+		fi; \
+	fi
+
+up: network
 	$(DOCKER) compose up --no-recreate --detach ${LIMIT}
 	-@src/tools/enable-coredump-receive.sh
 
-up-passkey:
+up-passkey: network
 	$(eval HIDRAW := $(shell fido2-token -L | cut -f1 -d:))
 
 	@if [ -z "${HIDRAW}" ]; then \
@@ -29,7 +40,7 @@ up-passkey:
 	-@src/tools/enable-coredump-receive.sh -f docker-compose.yml -f docker-compose.passkey.yml
 
 # deprecated
-up-keycloak:
+up-keycloak: network
 	$(DOCKER) compose -f docker-compose.yml up \
 	--no-recreate --detach ${LIMIT}
 	-@src/tools/enable-coredump-receive.sh -f docker-compose.yml
@@ -40,6 +51,9 @@ stop:
 down:
 	$(DOCKER) compose -f docker-compose.yml \
 	-f docker-compose.passkey.yml down
+	@if [ "$(DOCKER)" = "podman" ]; then \
+		podman network rm sssd-ci >/dev/null 2>&1 || true; \
+	fi
 
 update:
 	$(DOCKER) compose pull
