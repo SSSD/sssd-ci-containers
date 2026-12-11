@@ -8,11 +8,21 @@ build:
 push:
 	/bin/bash -c "src/push.sh"
 
-up:
+network:
+	@if [ "$(DOCKER)" = "podman" ]; then \
+		if ! podman network inspect sssd-ci >/dev/null 2>&1; then \
+			podman network create sssd-ci \
+				--subnet 172.16.100.0/24 \
+				--gateway 172.16.100.1 \
+				--disable-dns; \
+		fi; \
+	fi
+
+up: network
 	$(DOCKER) compose up --no-recreate --detach ${LIMIT}
 	-@src/tools/enable-coredump-receive.sh
 
-up-passkey:
+up-passkey: network
 	$(eval HIDRAW := $(shell fido2-token -L | cut -f1 -d:))
 
 	@if [ -z "${HIDRAW}" ]; then \
