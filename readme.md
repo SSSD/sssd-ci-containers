@@ -248,6 +248,31 @@ $ ./src/tools/gen-certs.sh
 $ ./src/tools/gen-ssh-keys.sh
 ```
 
+A plain run of `gen-certs.sh` creates a fresh CA and brand new keys and
+certificates for every service. That invalidates the existing CA, so every
+already-running container keeps the old trust anchor and must be rebuilt before
+it will accept the new certificates.
+
+To regenerate a single certificate without that disruption, pass the output
+directory followed by the service name:
+
+```console
+$ ./src/tools/gen-certs.sh "" master.keycloak.test
+```
+
+When run this way the script reuses the existing CA and the existing service
+key, and only re-signs the requested certificate (`master.ldap.test`,
+`dc.samba.test` or `master.keycloak.test`). Because the certificate is still
+signed by the same CA, running containers continue to trust it and do not need
+to be rebuilt. Use the empty first argument `""` to keep the default
+`data/certs` output directory.
+
+This is useful, for example, to add a missing `subjectAltName` to a service
+certificate: modern TLS stacks (such as OpenSSL 4.0 on Fedora Rawhide) match
+the hostname only against the SAN and ignore the Common Name, so a CN-only
+certificate fails hostname verification. Each certificate now lists its own
+hostname (and any aliases) as a SAN.
+
 ## Building images
 
 The images are build and published automatically in GitHub actions in the [build
