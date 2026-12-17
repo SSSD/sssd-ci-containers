@@ -30,43 +30,64 @@
   win_reboot:
   when: installation.changed
 
-- name: Install AD Certificate Services
-  win_feature:
-    name: AD-Certificate
-    include_management_tools: yes
-    include_sub_features: yes
-    state: present
-  register: adcs_feature
-
-- name: Install AD CS Web Enrollment
-  win_feature:
-    name: ADCS-Web-Enrollment
-    include_management_tools: yes
-    state: present
-
-- name: Enable LDAPS (Force Certificate Enrollment)
+- name: Trigger LDAPS certificate enrollment and wait
   win_shell: |
-    gpupdate /force
+    $ErrorActionPreference = "Stop"
+    $markerFile = "C:\Windows\Temp\ldaps-cert-enrolled.status"
+    $fqdn = [System.Net.Dns]::GetHostEntry($env:COMPUTERNAME).HostName
 
+    gpupdate /force
     certutil -pulse
-  changed_when: true
+
+    $deadline = (Get-Date).AddSeconds(120)
+    while ((Get-Date) -lt $deadline) {
+        $cert = Get-ChildItem Cert:\LocalMachine\My -ErrorAction SilentlyContinue | Where-Object {
+            $_.Subject -match "CN=$([regex]::Escape($fqdn))(,|$)" -and
+            $_.EnhancedKeyUsageList.ObjectId -contains "1.3.6.1.5.5.7.3.1" -and
+            $_.NotAfter -gt (Get-Date)
+        }
+        if ($cert) {
+            "Done" | Out-File $markerFile
+            Write-Host "LDAPS certificate enrolled"
+            exit 0
+        }
+        Start-Sleep -Seconds 10
+        certutil -pulse
+    }
+    throw "LDAPS certificate not issued after 120s"
+  args:
+    creates: 'C:\Windows\Temp\ldaps-cert-enrolled.status'
+  register: cert_setup
+  changed_when: "'LDAPS certificate enrolled' in cert_setup.stdout"
+  failed_when: cert_setup.rc != 0
+
+- name: Reboot to activate LDAPS on port 636
+  win_reboot:
+    reboot_timeout: 600
+    post_reboot_delay: 30
+  when: cert_setup.changed
 
 - name: Verify LDAPS (Port 636) is Open
   win_wait_for:
     port: 636
     delay: 10
     timeout: 120
+    state: started
+  register: ldaps_port
+  failed_when: ldaps_port.failed
+  retries: 3
+  delay: 10
+  until: ldaps_port is succeeded
 
-- name: Export Root CA Certificate (PEM Format)
+- name: Export CA Root Certificate (PEM Format)
   win_shell: |
-    $cert = Get-ChildItem Cert:\LocalMachine\Root | Sort-Object NotBefore -Descending | Select-Object -First 1
-
-    if ($cert) {
-        $pem = "-----BEGIN CERTIFICATE-----`r`n" + [Convert]::ToBase64String($cert.RawData, "InsertLineBreaks") + "`r`n-----END CERTIFICATE-----"
-        $pem | Out-File -FilePath "C:\Windows\Temp\ad-root-ca.crt" -Encoding ascii
-    }
+    $ErrorActionPreference = "Stop"
+    certutil -f -"ca.cert" C:\Windows\Temp\ca.crt
+    certutil -f -encode C:\Windows\Temp\ca.crt C:\Windows\Temp\ad-root-ca.crt
   args:
     creates: 'C:\Windows\Temp\ad-root-ca.crt'
+  register: cert_export
+  failed_when: cert_export.rc != 0
 
 - name: Fetch CA Certificate to Ansible Controller
   fetch:
